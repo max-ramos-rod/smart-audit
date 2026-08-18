@@ -222,11 +222,11 @@ CASCADE` (Q7.2).
 
 Entidade principal:
 
-- `attachments` (âncora `scope` + `submission_id?`/`form_field_id?`/`asset_id?` + `company_id`)
+- `attachments` (âncora polimorfica `scope` + `submission_id?`/`form_field_id?`/`asset_id?` + `company_id` + `component_label`)
 
-Relacionamento: `attachments` vincula ao `submission_value` correspondente ao campo de evidencia.
+Relacionamento: `attachments` ancora por **escopo** (`component`/`field`/`submission`/`asset`), nao por `submission_value` — **nao ha mais `submission_value_id`** (removido no ADR-0017). O escopo e derivado no `create_attachment`: sem `field_key` ⇒ `submission`; com `field_key` ⇒ `field`; `+asset_id` ⇒ `component` (valida INV1).
 
-Efeito colateral na criacao: `AttachmentService.create_attachment` tambem grava `answers_json[field_key] = file_url` no snapshot da submission, de modo que o campo aparece como respondido no armazenamento denormalizado. O `submission_value` alvo e criado on-demand se ainda nao existir.
+Sem efeito colateral em `answers_json`: `AttachmentService.create_attachment` **nao** escreve o snapshot da submission — `attachments` e a fonte da verdade da evidencia (revisa o efeito colateral do ADR-0006/0016 — **ADR-0017**).
 
 ### Uploads
 
@@ -846,10 +846,13 @@ composicao entre tipos (`asset_type_components`) e a validacao de `attributes_sc
 `submissions.asset_id` (FK nullable -> `assets`, sem CASCADE) liga cada inspecao ao ativo
 inspecionado. E **aditivo e retrocompativel**: `asset_id` NULL = comportamento legado; validado
 no create (mesma empresa + ativo ativo); exposto no detalhe/lista (`asset_identifier`) e
-filtravel (`?asset_id=`). E o degrau que **destrava o DR-0002** sem tocar o core (ADR-0006). A
-**dimensao de componente** nas respostas/conformidades (mudanca de unicidade, `component_type_id`,
-novo formato de `answers_json`) sao as **Fases 2-4** do DR-0002 e **ainda nao existem** — revisam
-o ADR-0006. Ver `docs/specs/SPEC-DR-0002-Fase1-SubmissionAsset.md`.
+filtravel (`?asset_id=`). E o degrau que **destravou o DR-0002** sem tocar o core na Fase 1. A
+**dimensao de componente** nas respostas/conformidades (unicidade incluindo `asset_id` com
+`NULLS NOT DISTINCT`, `component_type_id` no campo, `answers_json` com mapa por componente e
+`components_snapshot`) foi **implementada** nas **Fases 2-3** do DR-0002 (ADR-0016; migration
+`e3f4a5b6c7d8`), revisando o ADR-0006 — ver `build_checklist`/`save_answers`/`calculate_score`
+em `submissions/service.py`. Permanece como evolucao futura apenas a **secao repetivel inteira**
+(Q4). Ver ADR-0016 e `docs/specs/SPEC-DR-0002-Fases2-4-InspecaoPorComponente.md`.
 
 ## 11. O que esta consolidado vs. parcial
 

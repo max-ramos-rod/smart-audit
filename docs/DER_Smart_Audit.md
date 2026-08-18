@@ -315,6 +315,7 @@ Restricoes:
 - `position INTEGER`
 - `config_json JSONB`
 - `instruction TEXT NULL` — texto explicativo exibido na tela de inspecao
+- `component_type_id UUID NULL FK -> asset_types.id` — escopo de componente (DR-0002 Fase 2, migration `e3f4a5b6c7d8`); NULL = campo geral. Quando preenchido, o motor de expansao repete o campo uma vez por componente daquele tipo na subarvore do ativo alvo. Parte da versao imutavel (nao muda apos publicar)
 - `created_at TIMESTAMPTZ`
 - `updated_at TIMESTAMPTZ`
 
@@ -323,6 +324,7 @@ Restricoes:
 - `UNIQUE(form_version_id, key)`
 - `UNIQUE(form_version_id, position)`
 - `CHECK field_type IN ('boolean', 'text', 'number', 'select', 'date', 'section')` — esta constraint e a unica barreira de validacao do tipo: o schema Pydantic aceita `str` livre e o servico nao reenumera os tipos
+- `INDEX ix_form_fields_component_type` (`component_type_id`)
 
 Tipos de campo e mapeamento de armazenamento:
 
@@ -368,6 +370,7 @@ Estrutura de `config_json` por tipo:
 - `started_at TIMESTAMPTZ`
 - `finished_at TIMESTAMPTZ NULL`
 - `answers_json JSONB`
+- `components_snapshot JSONB NULL` — identidade congelada dos componentes respondidos (DR-0002 Fase 2, migration `e3f4a5b6c7d8`; Q1.1/ADR-0016). Mapa `{ asset_id: { label, type, path } }`, gravado 1x por componente no `save_answers` e nunca reescrito — torna o laudo historico imune a renomeacao do ativo
 - `created_at TIMESTAMPTZ`
 - `updated_at TIMESTAMPTZ`
 
@@ -384,10 +387,13 @@ Observacoes:
 - `score` e calculado no momento da finalizacao com formula ponderada baseada em `submission_conformities`:
   `score = sum(weight_i para status='conforme') / sum(weight_i para avaliados em submission_conformities) * 100`
   (campos sem avaliacao de conformidade e N/A nao entram no denominador)
-- `answers_json` e um snapshot de `{ field_key: serialized_value }` gravado em `save_answers`
+- `answers_json` e um snapshot gravado em `save_answers`: campo geral = `{ field_key: serialized_value }`;
+  campo escopado por componente = `{ field_key: { asset_id: serialized_value } }` (mapa por componente)
 - `asset_id` NULL = inspecao sem ativo (comportamento legado, retrocompativel). Definido apenas na
-  criacao; nao apaga inspecoes ao desativar o ativo (soft delete). A dimensao de componente nas
-  respostas (DR-0002 Fases 2-4) ainda nao existe — apenas o vinculo da inspecao ao ativo
+  criacao; nao apaga inspecoes ao desativar o ativo (soft delete)
+- A **dimensao de componente** nas respostas/conformidades (DR-0002 Fases 2-3, migration
+  `e3f4a5b6c7d8`) esta **implementada**: ver `submission_values.asset_id`, `submission_conformities.asset_id`,
+  `form_fields.component_type_id` e `components_snapshot` acima
 
 ### `submission_values`
 
@@ -399,12 +405,14 @@ Observacoes:
 - `value_boolean BOOLEAN NULL`
 - `value_date DATE NULL`
 - `value_json JSONB NULL`
+- `asset_id UUID NULL FK -> assets.id` — componente respondido (DR-0002 Fase 2, migration `e3f4a5b6c7d8`); NULL = campo geral (comportamento legado); sem CASCADE (ativos sao soft-deletados)
 - `created_at TIMESTAMPTZ`
 - `updated_at TIMESTAMPTZ`
 
 Restricoes:
 
-- `UNIQUE(submission_id, form_field_id)`
+- `UNIQUE(submission_id, form_field_id, asset_id) NULLS NOT DISTINCT` — `uq_submission_values_submission_field_asset` (migration `e3f4a5b6c7d8`, PG 15+). Trata `NULL` como igual: campos gerais (`asset_id NULL`) mantem UMA linha por `(submission_id, form_field_id)`; componentes distintos coexistem no mesmo campo
+- `INDEX ix_submission_values_asset` (`asset_id`)
 
 Observacao sobre N/A:
 
@@ -419,14 +427,16 @@ Observacao sobre N/A:
 - `form_field_id UUID FK -> form_fields.id ON DELETE CASCADE`
 - `status VARCHAR(20)`
 - `justification TEXT NULL`
+- `asset_id UUID NULL FK -> assets.id` — componente avaliado (DR-0002 Fase 2, migration `e3f4a5b6c7d8`); NULL = campo geral; sem CASCADE (ativos sao soft-deletados)
 - `created_at TIMESTAMPTZ`
 - `updated_at TIMESTAMPTZ`
 
 Restricoes:
 
-- `UNIQUE(submission_id, form_field_id)` — uma avaliacao por campo por inspecao
+- `UNIQUE(submission_id, form_field_id, asset_id) NULLS NOT DISTINCT` — `uq_submission_conformities_submission_field_asset` (migration `e3f4a5b6c7d8`, PG 15+): uma avaliacao por campo (ou por campo×componente) por inspecao
 - `CHECK status IN ('conforme', 'nao_conforme')`
 - `INDEX ix_submission_conformities_submission_id`
+- `INDEX ix_submission_conformities_asset` (`asset_id`)
 
 Observacoes:
 

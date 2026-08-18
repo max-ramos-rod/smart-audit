@@ -1,6 +1,6 @@
 # Plano de Implementação — DR-0002 Fases 2–4 (Inspeção por Componente)
 
-**Status:** Proposta · **Data:** 2026-06-11
+**Status:** ✅ Implementado (mergeado em `main`) · **Data:** 2026-06-11
 **Origem:** [SPEC Fases 2–4](SPEC-DR-0002-Fases2-4-InspecaoPorComponente.md) ·
 [DR-0002](../design-records/DR-0002-inspecao-por-componente.md) ·
 [ADR-0016](../adr/0016-inspecao-por-componente-revisao-modelo-hibrido.md) ·
@@ -12,11 +12,20 @@ e testes. **Escopo: o núcleo do DR-0002 — repetir campo por componente.** **T
 (modelo híbrido, ADR-0006, revisado pela ADR-0016). Decisões já fechadas na SPEC §2 — este plano
 **não** rediscute arquitetura, apenas sequencia a execução.
 
-> **Estado de partida (verificado em 2026-06-11):** Fase 1 (`submissions.asset_id`) implementada;
-> Alembic head = `d2e3f4a5b6c7`; ADR-0016 e SPEC Fases 2–4 mergeadas. Modelos atuais **sem**
-> dimensão de componente: `submission_values`/`submission_conformities` com
-> `UNIQUE(submission_id, form_field_id)`; `form_fields` sem `component_type_id`; `answers_json` =
-> `{ field_key: valor }`; não há `submissions.components_snapshot`.
+> ## ✅ CONCLUÍDO — plano executado (não é backlog)
+>
+> Todas as tarefas T1–T… deste plano foram implementadas e mergeadas em `main`: migration
+> `e3f4a5b6c7d8` (dimensão de componente + `UNIQUE ... NULLS NOT DISTINCT` +
+> `submissions.components_snapshot`), motor de expansão (`build_checklist`), `save_answers` com
+> `asset_id` + `components_snapshot`, score/finalização por instância. Testes:
+> `test_submissions_component*.py`. O texto abaixo é preservado como registro do caminho seguido.
+>
+> **Estado de partida (verificado em 2026-06-11 — snapshot histórico, pré-implementação):** Fase 1
+> (`submissions.asset_id`) implementada; Alembic head = `d2e3f4a5b6c7`; ADR-0016 e SPEC Fases 2–4
+> mergeadas. Modelos daquele momento **sem** dimensão de componente:
+> `submission_values`/`submission_conformities` com `UNIQUE(submission_id, form_field_id)`;
+> `form_fields` sem `component_type_id`; `answers_json` = `{ field_key: valor }`; sem
+> `submissions.components_snapshot`. *(Tudo isso foi implementado depois — ver banner acima.)*
 >
 > **Fase 2a (revisão do ADR-0006) NÃO é tarefa** — concluída na ADR-0016.
 

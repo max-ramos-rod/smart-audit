@@ -108,8 +108,8 @@ contexto async. Não substitua por mocks/SQLite — testes de integração exige
 
 > Decididas no encerramento da discussão arquitetural das Fases 2–4. As estruturais (formato do
 > `answers_json`, chave UUID, `components_snapshot`, `component_type_id`) estão na **ADR-0016**;
-> abaixo, as de granularidade fina. Q1.2 (abaixo) **já implementada** na T1; as demais decididas,
-> implementação em andamento.
+> abaixo, as de granularidade fina. Q1.2 (abaixo) **já implementada** na T1; as demais decididas
+> e **implementadas** (Fases 2–3; migration `e3f4a5b6c7d8`; `submissions/service.py`).
 
 ### Semântica de NULL na unicidade (Q1.2) — DECIDIDO 2026-06-11, IMPLEMENTADO
 A unicidade `(submission_id, form_field_id, asset_id)` usa **`NULLS NOT DISTINCT`**. Trata `NULL`
@@ -145,6 +145,8 @@ relaxar para INSPECTOR — cadastro é estrutural, não execução de inspeção
 Apenas para evitar retrabalho: `corrective_actions` e storage externo (S3/R2) **não existem**
 no código — não há tabela/módulo. Tratar como ausentes, não como parcialmente prontos.
 
-Inspeção por componente (DR-0002 Fases 2–4) está **decidida** (ADR-0016 / SPEC) mas **não
-implementada**. Seção repetível inteira (Q4) e peso por componente (Q6) ficaram como evolução
-futura.
+Inspeção por componente (DR-0002 **Fases 2–3**) está **implementada** (ADR-0016 / migration
+`e3f4a5b6c7d8`; ver `build_checklist`, `save_answers`, `calculate_score`, `finish_submission` em
+`submissions/service.py`). Permanecem como evolução futura apenas: **seção repetível inteira**
+(Q4) e **peso por componente** (Q6 — hoje o peso vem do `config_json` do campo, igual para todas as
+instâncias).

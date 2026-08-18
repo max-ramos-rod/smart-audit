@@ -1,6 +1,6 @@
 # DR-0002 — Inspeção por Componente
 
-**Status:** Em andamento (Fase 1 implementada) · **Data:** 2026-06-08 · **Depende de:** DR-0001 · **Toca o core:** **Sim**
+**Status:** Implementado (Fases 1–3) · **Data:** 2026-06-08 · **Depende de:** DR-0001 · **Toca o core:** **Sim**
 **ADRs relacionadas:** **0006 (modelo híbrido — impacto direto)**, 0008 (score), 0005, 0007
 
 > ⚠️ **Este é o único DR que altera o core.** Muda a unicidade de `submission_values`/
@@ -14,10 +14,13 @@
 > [`SPEC-DR-0002-Fase1-SubmissionAsset.md`](../specs/SPEC-DR-0002-Fase1-SubmissionAsset.md) e
 > [`PLANO-DR-0002-Fase1.md`](../specs/PLANO-DR-0002-Fase1.md).
 >
-> **Pendente:** todo o núcleo deste DR — as Fases 1–4 da seção 12 (dimensão de componente em
-> `submission_values`/`submission_conformities`, `component_type_id`, motor de expansão, novo
-> `answers_json`), que **revisam o ADR-0006**. O `submissions.asset_id` apenas **destrava** esse
-> trabalho.
+> **Implementado (Fases 2–3):** o núcleo deste DR — dimensão de componente em
+> `submission_values`/`submission_conformities` (`asset_id` + `UNIQUE ... NULLS NOT DISTINCT`),
+> `form_fields.component_type_id`, `submissions.components_snapshot`, motor de expansão
+> (`build_checklist`) e novo formato de `answers_json` — está **implementado** (migration
+> `e3f4a5b6c7d8`; `submissions/service.py`), revisando o ADR-0006 via **ADR-0016**. Testes:
+> `test_submissions_component*.py`. **Pendente apenas:** a **seção repetível inteira** (Q4) da
+> seção 12.
 
 ---
 
